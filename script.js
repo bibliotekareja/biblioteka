@@ -1,19 +1,22 @@
 /**
  * CONFIGURATION
- * 1. Sign in to the Biblioteka Google account and upload/create the catalog in Google Sheets.
- * 2. In Google Sheets, go to File > Share > Share with others.
- * 3. Change General access to "Anyone with the link" (Viewer).
- * 4. Copy the Sheet ID from the URL:
- *    https://docs.google.com/spreadsheets/d/<SHEET_ID>/edit
+ * Google Sheet hosted on the Biblioteka Google account ("Anyone with the link" -> Viewer).
  */
 const SHEET_ID = '1zl6_bYFixtMKgmQr2JdjEunpFzvxB3pNQCYJPX8Jw2A';
 
 /**
- * Optional list of tab GIDs to load and merge (found after `#gid=` in the sheet URL).
- * Leave empty `[]` to load the first tab automatically.
- * Example for two tabs: ['0', '123456789']
+ * Separate Google Sheet tabs for Polish and Foreign ("Światowa") authors.
  */
-const SHEET_GIDS = [];
+const CATALOG_TABS = {
+    polish: {
+        gid: '1517421410', // Polska1
+        label: 'Spis książek polskich autorów',
+    },
+    foreign: {
+        gid: '1647123130', // Swiatowa 1
+        label: 'Spis książek zagranicznych autorów',
+    },
+};
 
 // Elements
 const bookListElement = document.getElementById('bookList');
@@ -21,11 +24,17 @@ const searchInput = document.getElementById('searchInput');
 const loadingElement = document.getElementById('loading');
 const errorElement = document.getElementById('error');
 const bookCountElement = document.getElementById('bookCount');
+const catalogPanel = document.getElementById('catalog-panel');
+const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
 
-let books = [];
+const catalogs = {
+    polish: [],
+    foreign: [],
+};
+let activeCatalogKey = 'polish';
 
 /**
- * Builds the CSV export URL for the configured Google Sheet (and optional tab gid).
+ * Builds the CSV export URL for a specific Google Sheet tab gid.
  */
 function buildSheetUrl(gid) {
     const base = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
@@ -144,7 +153,7 @@ function detectColumns(rows) {
 }
 
 /**
- * Converts CSV text from a single tab into normalized book objects.
+ * Converts CSV text from a single tab into normalized, sorted book objects.
  */
 function parseBooksFromCSV(csvText) {
     const rows = parseCSVRows(csvText);
@@ -168,26 +177,33 @@ function parseBooksFromCSV(csvText) {
             nr,
             lastName,
             firstName,
-            title: title || 'Unknown Title',
+            title: title || 'Nieznany tytuł',
             year,
             searchText,
         });
     }
 
+    parsed.sort((a, b) => {
+        const nameA = `${a.lastName} ${a.firstName}`.trim();
+        const nameB = `${b.lastName} ${b.firstName}`.trim();
+        const authorCmp = nameA.localeCompare(nameB, 'pl', { sensitivity: 'base' });
+        return authorCmp !== 0 ? authorCmp : a.title.localeCompare(b.title, 'pl', { sensitivity: 'base' });
+    });
+
     return parsed;
 }
 
 /**
- * Renders the filtered list of books using safe DOM APIs.
+ * Renders the filtered list of books for the active catalog using safe DOM APIs.
  */
-function renderBooks(filteredBooks) {
+function renderBooks(filteredBooks, totalCount) {
     bookListElement.replaceChildren();
 
     if (bookCountElement) {
-        bookCountElement.textContent = books.length > 0
-            ? (filteredBooks.length === books.length
-                ? `${books.length.toLocaleString()} books`
-                : `${filteredBooks.length.toLocaleString()} of ${books.length.toLocaleString()} books`)
+        bookCountElement.textContent = totalCount > 0
+            ? (filteredBooks.length === totalCount
+                ? `Pozycji: ${totalCount.toLocaleString('pl-PL')}`
+                : `Znaleziono: ${filteredBooks.length.toLocaleString('pl-PL')} z ${totalCount.toLocaleString('pl-PL')}`)
             : '';
     }
 
@@ -196,7 +212,7 @@ function renderBooks(filteredBooks) {
         emptyMsg.style.textAlign = 'center';
         emptyMsg.style.color = '#888';
         emptyMsg.style.padding = '20px';
-        emptyMsg.textContent = 'No books found matching your search.';
+        emptyMsg.textContent = 'Nie znaleziono książek pasujących do wyszukiwania.';
         bookListElement.appendChild(emptyMsg);
         return;
     }
@@ -235,62 +251,79 @@ function renderBooks(filteredBooks) {
 }
 
 /**
- * Fetches one or more sheet tabs from Google Sheets and initializes the catalog.
+ * Applies the current search input against the active catalog tab and renders it.
  */
-async function init() {
-    if (!SHEET_ID || SHEET_ID === 'REPLACE_WITH_BIBLIOTEKA_SHEET_ID') {
-        loadingElement.style.display = 'none';
-        errorElement.style.display = 'block';
-        errorElement.textContent = 'Catalog not configured yet: set SHEET_ID in script.js to the Biblioteka Google Sheet ID.';
-        return;
-    }
+function renderActiveCatalog() {
+    const activeBooks = catalogs[activeCatalogKey] || [];
+    const query = normalizeString(searchInput.value).trim();
 
-    try {
-        const gidsToFetch = SHEET_GIDS.length > 0 ? SHEET_GIDS : [''];
-        const responses = await Promise.all(
-            gidsToFetch.map(async gid => {
-                const url = buildSheetUrl(gid);
-                const response = await fetch(url);
-                if (!response.ok) {
-                    throw new Error(`HTTP error ${response.status} while loading sheet`);
-                }
-                return response.text();
-            })
-        );
-
-        books = responses.flatMap(parseBooksFromCSV);
-
-        // Sort by Author (Last Name then First Name), then Title
-        books.sort((a, b) => {
-            const nameA = `${a.lastName} ${a.firstName}`.trim();
-            const nameB = `${b.lastName} ${b.firstName}`.trim();
-            const authorCmp = nameA.localeCompare(nameB, 'pl', { sensitivity: 'base' });
-            return authorCmp !== 0 ? authorCmp : a.title.localeCompare(b.title, 'pl', { sensitivity: 'base' });
-        });
-
-        loadingElement.style.display = 'none';
-        renderBooks(books);
-    } catch (err) {
-        console.error('Error fetching or parsing data:', err);
-        loadingElement.style.display = 'none';
-        errorElement.style.display = 'block';
-        errorElement.textContent = `Failed to load collection: ${err.message}`;
-    }
-}
-
-// Search Logic
-searchInput.addEventListener('input', (e) => {
-    const query = normalizeString(e.target.value).trim();
     if (!query) {
-        renderBooks(books);
+        renderBooks(activeBooks, activeBooks.length);
         return;
     }
 
     const terms = query.split(/\s+/);
-    const filtered = books.filter(book =>
+    const filtered = activeBooks.filter(book =>
         terms.every(term => book.searchText.includes(term))
     );
-    renderBooks(filtered);
+    renderBooks(filtered, activeBooks.length);
+}
+
+/**
+ * Switches the active tab (`polish` or `foreign`) and updates ARIA state + view.
+ */
+function setActiveTab(catalogKey) {
+    if (!CATALOG_TABS[catalogKey]) return;
+    activeCatalogKey = catalogKey;
+
+    tabButtons.forEach(btn => {
+        const isActive = btn.dataset.catalog === catalogKey;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+        if (isActive && catalogPanel) {
+            catalogPanel.setAttribute('aria-labelledby', btn.id);
+        }
+    });
+
+    renderActiveCatalog();
+}
+
+/**
+ * Fetches both catalog tabs in parallel from Google Sheets and initializes the view.
+ */
+async function init() {
+    try {
+        const entries = await Promise.all(
+            Object.entries(CATALOG_TABS).map(async ([key, tab]) => {
+                const response = await fetch(buildSheetUrl(tab.gid));
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status} (${tab.label})`);
+                }
+                const csvText = await response.text();
+                return [key, parseBooksFromCSV(csvText)];
+            })
+        );
+
+        entries.forEach(([key, parsedBooks]) => {
+            catalogs[key] = parsedBooks;
+        });
+
+        loadingElement.style.display = 'none';
+        setActiveTab(activeCatalogKey);
+    } catch (err) {
+        console.error('Error fetching or parsing data:', err);
+        loadingElement.style.display = 'none';
+        errorElement.style.display = 'block';
+        errorElement.textContent = `Nie udało się załadować katalogu: ${err.message}`;
+    }
+}
+
+tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        setActiveTab(btn.dataset.catalog);
+    });
 });
+
+searchInput.addEventListener('input', renderActiveCatalog);
 
 init();

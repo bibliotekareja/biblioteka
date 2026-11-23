@@ -12,14 +12,10 @@ Static website for browsing and searching the library catalog (`66 Shanley Stree
 ## Updating the Catalog
 
 - **Edit books directly in Google Sheets:** Any additions, edits, or removals in the Google Sheet appear on the live website on page reload—no GitHub Pages redeploy is needed.
-- **Include additional tabs (e.g. `Swiatowa 1`):**
-  1. Open the tab in Google Sheets and copy its `#gid=...` number from the URL.
-  2. Add the tab GIDs to `SHEET_GIDS` in `script.js`, for example:
-     ```js
-     const SHEET_GIDS = ['1517421410', '123456789'];
-     ```
-     (Leaving `SHEET_GIDS = []` loads the first tab automatically.)
-  3. Commit and push to `main`.
+- **Catalog tabs in `script.js`:** `CATALOG_TABS` loads two Google Sheet tabs into separate website tabs:
+  - `Spis książek polskich autorów` → `Polska1` (`gid=1517421410`)
+  - `Spis książek zagranicznych autorów` → `Swiatowa 1` (`gid=1647123130`)
+  To point either tab to a different sheet tab, update its `gid` in `CATALOG_TABS` inside `script.js`, then commit and push to `main`.
 
 ## Updating the Website
 

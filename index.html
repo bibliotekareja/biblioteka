@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Biblioteka Polska im. M. Reja w Kitchener</title>
+    <title>Polska Biblioteka im. Mikołaja Reja w Kitchener</title>
     <link rel="icon" type="image/jpeg" href="IMG_20260420_150037.jpg">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -17,17 +17,35 @@
     </div>
     <div class="container">
         <header>
-            <h1>Biblioteka Polska, im. M. Reja w Kitchener</h1>
-            <p>66 Shanley Street, Kitchener Ontario N2H3N9</p>
+            <div class="header-card">
+                <h1>Polska Biblioteka im. Mikołaja Reja<br>w Kitchener</h1>
+                <p class="hours">zaprasza w niedzielę<br>w godz: 12:30 do 1:30</p>
+                <p class="address">66 Shanley St. Kitchener, ON N2H 3N9</p>
+            </div>
+
+            <section class="intro-box" aria-label="Informacje o bibliotece">
+                <p>Biblioteka mieści się w budynku parafialnym przy kościele pod wezwaniem Najświętszego Serca Pana Jezusa. Książki można wypożyczyć w niedziele po mszy świętej od godz. 12:30 do 13:30. W razie potrzeby biblioteka jest dostępna dłużej. Na półkach znajdują się alfabetycznie ułożone książki.</p>
+                <p>Książki pochodzą z ofiarowanych zbiorów prywatnych jak i zakupów własnych biblioteki. Poniżej zamieszczone są spisy książek podzielone na literaturę polską oraz zagraniczną. Oprócz tych zbiorów posiadamy wydzieloną sekcję książek historycznych oraz religijnych. Posiadamy też niewielki zasób książek młodzieżowych oraz bajek.</p>
+            </section>
+
+            <div class="tabs" role="tablist" aria-label="Katalog książek">
+                <button type="button" class="tab-btn active" role="tab" id="tab-polish" data-catalog="polish" aria-selected="true" aria-controls="catalog-panel">
+                    Spis książek polskich autorów
+                </button>
+                <button type="button" class="tab-btn" role="tab" id="tab-foreign" data-catalog="foreign" aria-selected="false" aria-controls="catalog-panel">
+                    Spis książek zagranicznych autorów
+                </button>
+            </div>
+
             <div class="search-box">
-                <input type="text" id="searchInput" placeholder="Search by title, author, or number..." aria-label="Search books">
+                <input type="text" id="searchInput" placeholder="Szukaj po tytule, autorze lub numerze..." aria-label="Szukaj książek">
                 <div id="bookCount" class="book-count" aria-live="polite"></div>
             </div>
         </header>
 
-        <main>
-            <div id="loading" class="loading">Loading collection...</div>
-            <div id="error" class="error" style="display: none;">Failed to load the library collection. Please try again later.</div>
+        <main id="catalog-panel" role="tabpanel" aria-labelledby="tab-polish">
+            <div id="loading" class="loading">Ładowanie katalogu...</div>
+            <div id="error" class="error" style="display: none;">Nie udało się załadować katalogu biblioteki. Spróbuj ponownie później.</div>
             <div id="bookList" class="book-list"></div>
         </main>
 
