@@ -1,5 +1,6 @@
-# Local source spreadsheet and notes (not published to GitHub Pages)
-biblioteka.xlsx
+# Local source spreadsheets, exports, and notes (not published to GitHub Pages)
+*.xlsx
+polska1-import.csv
 headeraddendum.jpeg
 
 # OS / editor / scratch files
