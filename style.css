@@ -206,6 +206,7 @@ header {
 
 .book-title-col {
     color: var(--text-color);
+    font-size: calc(0.85rem + 2px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -239,7 +240,7 @@ header {
     }
     .book-nr { grid-area: nr; align-self: center; }
     .book-author-col { grid-area: author; font-weight: 600; font-size: 0.8rem; }
-    .book-title-col { grid-area: title; font-size: 0.75rem; white-space: normal; }
+    .book-title-col { grid-area: title; font-size: calc(0.75rem + 2px); white-space: normal; }
 }
 
 footer {
