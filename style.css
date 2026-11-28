@@ -102,6 +102,11 @@ header {
     margin-top: 12px;
 }
 
+.intro-box a {
+    color: var(--primary-color);
+    text-decoration: underline;
+}
+
 .tabs {
     display: flex;
     gap: 10px;
