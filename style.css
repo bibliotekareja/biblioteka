@@ -94,6 +94,10 @@ header {
     background-color: var(--bg-color);
 }
 
+.intro-box p {
+    text-indent: 2em;
+}
+
 .intro-box p + p {
     margin-top: 12px;
 }
