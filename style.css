@@ -26,7 +26,6 @@ body {
 
 .banner {
     display: flex;
-    height: 100px;
     width: 100%;
     overflow: hidden;
     margin-bottom: 24px;
@@ -36,7 +35,10 @@ body {
 .banner img {
     flex: 1;
     width: 20%;
-    height: 100%;
+    aspect-ratio: 11 / 5;
+    height: auto;
+    max-height: 200px;
+    min-height: 56px;
     object-fit: cover;
     filter: grayscale(10%);
 }
